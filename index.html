@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cuestionario: Fracciones y Números Mixtos</title>
+    <!-- TailwindCSS por CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons por CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cyan: { 500: '#06b6d4', 700: '#0e7490', 900: '#164e63' },
+                        amber: { 500: '#f59e0b' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Aislamiento base */
+        #quiz-root {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: #374151;
+            background-color: #f3f4f6;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        /* Utilidad para renderizar fracciones matemáticamente */
+        .frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin: 0 0.15rem;
+            line-height: 1.1;
+        }
+        .frac span:first-child {
+            border-bottom: 2px solid currentColor;
+            padding: 0 0.15rem;
+        }
+        .frac span:last-child {
+            padding: 0 0.15rem;
+        }
+        .num-mixto {
+            display: inline-flex;
+            align-items: center;
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+
+        /* Animaciones */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .animate-slide-in {
+            animation: slideIn 0.4s ease-out forwards;
+        }
+        
+        .option-btn {
+            transition: all 0.2s ease;
+        }
+        .option-btn:disabled {
+            cursor: not-allowed;
+        }
+        .option-btn:not(:disabled):hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border-color: #06b6d4;
+        }
+    </style>
+</head>
+<body>
+
+<div id="quiz-root">
+    <div class="max-w-2xl w-full bg-white rounded-2xl shadow-xl overflow-hidden relative">
+        
+        <!-- PANTALLA DE INICIO -->
+        <div id="screen-start" class="p-8 text-center animate-slide-in">
+            <div class="w-20 h-20 bg-cyan-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i data-lucide="calculator" class="w-10 h-10 text-cyan-700"></i>
+            </div>
+            <h1 class="text-3xl font-bold text-cyan-900 mb-4">Fracciones y Números Mixtos</h1>
+            <p class="text-gray-600 mb-8 text-lg">
+                Pon a prueba tus conocimientos sobre conversiones, sumas, restas y resolución de problemas basados en la guía de estudio. 
+            </p>
+            <div class="bg-cyan-50 border border-cyan-100 rounded-lg p-4 mb-8 text-sm text-left text-cyan-800">
+                <ul class="list-disc pl-5 space-y-1">
+                    <li>El cuestionario consta de 5 preguntas.</li>
+                    <li>Cada pregunta tiene un valor de 20 puntos.</li>
+                    <li>Lee atentamente cada problema antes de seleccionar una opción.</li>
+                </ul>
+            </div>
+            <button onclick="startQuiz()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transform transition hover:scale-105 flex items-center justify-center mx-auto gap-2">
+                Empezar Evaluación <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- PANTALLA DE PREGUNTAS -->
+        <div id="screen-quiz" class="hidden flex-col h-full">
+            <!-- Header con barra de progreso -->
+            <div class="bg-cyan-900 p-6 text-white relative">
+                <div class="flex justify-between items-center mb-4">
+                    <span id="question-counter" class="font-semibold text-cyan-200">Pregunta 1 de 5</span>
+                    <span class="font-bold flex items-center gap-1"><i data-lucide="award" class="w-4 h-4 text-amber-400"></i> <span id="current-score">0</span> pts</span>
+                </div>
+                <div class="w-full bg-cyan-800 rounded-full h-2.5">
+                    <div id="progress-bar" class="bg-amber-500 h-2.5 rounded-full transition-all duration-500" style="width: 20%"></div>
+                </div>
+            </div>
+
+            <!-- Contenedor de la Pregunta -->
+            <div class="p-6 md:p-8 flex-1 animate-slide-in" id="question-container">
+                <h2 id="question-text" class="text-xl font-bold text-gray-800 mb-6 leading-relaxed">
+                    <!-- Pregunta inyectada por JS -->
+                </h2>
+
+                <div id="options-container" class="space-y-3">
+                    <!-- Opciones inyectadas por JS -->
+                </div>
+
+                <!-- Feedback Area -->
+                <div id="feedback-area" class="mt-6 hidden p-4 rounded-lg border">
+                    <div class="flex items-start gap-3">
+                        <div id="feedback-icon" class="mt-0.5"></div>
+                        <div>
+                            <h4 id="feedback-title" class="font-bold text-lg mb-1"></h4>
+                            <p id="feedback-text" class="text-gray-700"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer con Botón Siguiente -->
+            <div class="p-6 bg-gray-50 border-t border-gray-200 flex justify-end">
+                <button id="btn-next" onclick="nextQuestion()" class="hidden bg-cyan-700 hover:bg-cyan-800 text-white font-bold py-2 px-6 rounded-lg shadow transition-colors items-center gap-2">
+                    Siguiente <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+                <button id="btn-finish" onclick="showResults()" class="hidden bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-6 rounded-lg shadow transition-colors items-center gap-2">
+                    Ver Resultados <i data-lucide="check-circle" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE RESULTADOS -->
+        <div id="screen-result" class="hidden p-8 text-center animate-slide-in">
+            <div id="result-icon-container" class="w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
+                <!-- Icono inyectado por JS -->
+            </div>
+            <h2 class="text-3xl font-bold text-cyan-900 mb-2">¡Evaluación Completada!</h2>
+            <p class="text-gray-600 mb-6">Has finalizado el cuestionario sobre fracciones y números mixtos.</p>
+            
+            <div class="bg-gray-50 border-2 border-gray-100 rounded-xl p-6 mb-8 inline-block">
+                <div class="text-sm text-gray-500 font-bold uppercase tracking-wider mb-1">Tu Puntaje</div>
+                <div class="text-5xl font-black" id="final-score-text">100 / 100</div>
+            </div>
+
+            <p id="result-message" class="text-lg font-medium text-gray-800 mb-8"></p>
+
+            <button onclick="restartQuiz()" class="bg-cyan-700 hover:bg-cyan-800 text-white font-bold py-3 px-8 rounded-full shadow-lg transform transition hover:scale-105 flex items-center justify-center mx-auto gap-2">
+                <i data-lucide="rotate-ccw" class="w-5 h-5"></i> Intentar Nuevamente
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // Inicializar iconos
+    lucide.createIcons();
+
+    // Base de datos de preguntas extraídas del PDF
+    const quizData = [
+        {
+            question: "Según el texto, ¿cómo se expresa correctamente la fracción impropia <div class='frac'><span>17</span><span>5</span></div> como un número mixto?",
+            options: [
+                "La fracción es <span class='num-mixto'>3 <div class='frac'><span>2</span><span>5</span></div></span>",
+                "La fracción es <span class='num-mixto'>3 <div class='frac'><span>1</span><span>5</span></div></span>",
+                "La fracción es <span class='num-mixto'>5 <div class='frac'><span>2</span><span>17</span></div></span>",
+                "La fracción es <span class='num-mixto'>2 <div class='frac'><span>7</span><span>5</span></div></span>"
+            ],
+            correct: 0,
+            explanation: "Para convertir 17/5, dividimos 17 entre 5. El cociente es 3 (el número entero) y el residuo es 2 (el nuevo numerador). El denominador se mantiene igual: 5."
+        },
+        {
+            question: "¿Qué fracción impropia corresponde al número mixto <span class='num-mixto'>5 <div class='frac'><span>1</span><span>3</span></div></span>?",
+            options: [
+                "<div class='frac'><span>15</span><span>3</span></div>",
+                "<div class='frac'><span>16</span><span>5</span></div>",
+                "<div class='frac'><span>16</span><span>3</span></div>",
+                "<div class='frac'><span>6</span><span>3</span></div>"
+            ],
+            correct: 2,
+            explanation: "Para pasar de mixto a fracción, multiplicamos el entero (5) por el denominador (3) y sumamos el numerador (1): 5 × 3 + 1 = 16. El denominador (3) se mantiene. El resultado es 16/3."
+        },
+        {
+            question: "Calcula esta suma y expresa el resultado con un número mixto:<br><br> <div class='frac'><span>3</span><span>8</span></div> + <div class='frac'><span>5</span><span>8</span></div> + <div class='frac'><span>4</span><span>8</span></div> =",
+            options: [
+                "<span class='num-mixto'>1 <div class='frac'><span>2</span><span>8</span></div></span>",
+                "<span class='num-mixto'>1 <div class='frac'><span>4</span><span>8</span></div></span>",
+                "<span class='num-mixto'>2 <div class='frac'><span>1</span><span>8</span></div></span>",
+                "<span class='num-mixto'>12 <div class='frac'><span>1</span><span>8</span></div></span>"
+            ],
+            correct: 1,
+            explanation: "Al sumar fracciones con igual denominador, sumamos los numeradores: 3 + 5 + 4 = 12. Queda 12/8. Como mixto: 12 ÷ 8 = 1 con residuo 4. Resultado: 1 4/8."
+        },
+        {
+            question: "Calcula la siguiente resta de números mixtos:<br><br> <span class='num-mixto'>2 <div class='frac'><span>3</span><span>5</span></div></span> - <span class='num-mixto'>1 <div class='frac'><span>2</span><span>5</span></div></span> =",
+            options: [
+                "<span class='num-mixto'>1 <div class='frac'><span>1</span><span>5</span></div></span>",
+                "<span class='num-mixto'>1 <div class='frac'><span>5</span><span>5</span></div></span>",
+                "<span class='num-mixto'>3 <div class='frac'><span>1</span><span>5</span></div></span>",
+                "<div class='frac'><span>1</span><span>5</span></div>"
+            ],
+            correct: 0,
+            explanation: "Podemos restar los enteros (2 - 1 = 1) y luego las fracciones (3/5 - 2/5 = 1/5). El resultado final es 1 entero y 1/5."
+        },
+        {
+            question: "<strong>Resolución de Problemas:</strong><br>Javier tiene que hacer unos ejercicios en 3 días. Ayer hizo la mitad, hoy los dos tercios de los que le quedaban y mañana hará los 3 últimos. ¿Cuántos ejercicios tiene que hacer en total?",
+            options: [
+                "24 ejercicios",
+                "9 ejercicios",
+                "12 ejercicios",
+                "18 ejercicios"
+            ],
+            correct: 3,
+            explanation: "Si 'x' es el total: Ayer hizo x/2. Quedaba x/2. Hoy hizo (2/3)*(x/2) = x/3. Restan: x - x/2 - x/3 = x/6. Como mañana hará los 3 últimos, x/6 = 3. Despejando: x = 18."
+        }
+    ];
+
+    // Variables de estado
+    let currentQuestionIndex = 0;
+    let score = 0;
+    const pointsPerQuestion = 20;
+
+    // Elementos del DOM
+    const screenStart = document.getElementById('screen-start');
+    const screenQuiz = document.getElementById('screen-quiz');
+    const screenResult = document.getElementById('screen-result');
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options-container');
+    const progressBar = document.getElementById('progress-bar');
+    const questionCounter = document.getElementById('question-counter');
+    const currentScoreText = document.getElementById('current-score');
+    const btnNext = document.getElementById('btn-next');
+    const btnFinish = document.getElementById('btn-finish');
+    const feedbackArea = document.getElementById('feedback-area');
+    const feedbackTitle = document.getElementById('feedback-title');
+    const feedbackText = document.getElementById('feedback-text');
+    const feedbackIcon = document.getElementById('feedback-icon');
+
+    function startQuiz() {
+        screenStart.classList.add('hidden');
+        screenQuiz.classList.remove('hidden');
+        screenQuiz.classList.add('flex');
+        currentQuestionIndex = 0;
+        score = 0;
+        updateScore();
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        // Reset state
+        btnNext.classList.add('hidden');
+        btnFinish.classList.add('hidden');
+        feedbackArea.classList.add('hidden');
+        
+        // Remove animation to re-trigger it
+        const qContainer = document.getElementById('question-container');
+        qContainer.classList.remove('animate-slide-in');
+        void qContainer.offsetWidth; // trigger reflow
+        qContainer.classList.add('animate-slide-in');
+
+        const currentQ = quizData[currentQuestionIndex];
+        questionText.innerHTML = currentQ.question;
+        
+        // Update UI info
+        questionCounter.innerText = `Pregunta ${currentQuestionIndex + 1} de ${quizData.length}`;
+        progressBar.style.width = `${((currentQuestionIndex) / quizData.length) * 100}%`;
+
+        // Render options
+        optionsContainer.innerHTML = '';
+        currentQ.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn w-full text-left p-4 rounded-xl border-2 border-gray-200 bg-white hover:bg-cyan-50 focus:outline-none flex items-center justify-between group';
+            btn.innerHTML = `
+                <span class="text-lg text-gray-700">${opt}</span>
+                <div class="w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center group-hover:border-cyan-400 indicator"></div>
+            `;
+            btn.onclick = () => selectAnswer(index, btn);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function selectAnswer(selectedIndex, btnElement) {
+        const currentQ = quizData[currentQuestionIndex];
+        const isCorrect = selectedIndex === currentQ.correct;
+
+        // Deshabilitar todos los botones
+        const allButtons = optionsContainer.querySelectorAll('button');
+        allButtons.forEach((btn, i) => {
+            btn.disabled = true;
+            btn.classList.remove('hover:bg-cyan-50');
+            
+            // Marcar respuesta correcta y/o incorrecta
+            if (i === currentQ.correct) {
+                btn.classList.add('border-green-500', 'bg-green-50');
+                btn.querySelector('.indicator').classList.add('border-green-500', 'bg-green-500');
+                btn.querySelector('.indicator').innerHTML = '<i data-lucide="check" class="text-white w-4 h-4"></i>';
+            } else if (i === selectedIndex && !isCorrect) {
+                btn.classList.add('border-red-500', 'bg-red-50');
+                btn.querySelector('.indicator').classList.add('border-red-500', 'bg-red-500');
+                btn.querySelector('.indicator').innerHTML = '<i data-lucide="x" class="text-white w-4 h-4"></i>';
+            } else {
+                btn.classList.add('opacity-50');
+            }
+        });
+
+        // Actualizar puntaje y feedback
+        if (isCorrect) {
+            score += pointsPerQuestion;
+            updateScore();
+            showFeedback(true, "¡Respuesta Correcta!", currentQ.explanation);
+        } else {
+            showFeedback(false, "Respuesta Incorrecta", currentQ.explanation);
+        }
+
+        lucide.createIcons();
+
+        // Mostrar botón de siguiente o finalizar
+        if (currentQuestionIndex < quizData.length - 1) {
+            btnNext.classList.remove('hidden');
+        } else {
+            btnFinish.classList.remove('hidden');
+            progressBar.style.width = '100%';
+        }
+    }
+
+    function showFeedback(isCorrect, title, text) {
+        feedbackArea.classList.remove('hidden', 'border-green-200', 'bg-green-50', 'border-red-200', 'bg-red-50');
+        
+        if (isCorrect) {
+            feedbackArea.classList.add('border-green-200', 'bg-green-50');
+            feedbackIcon.innerHTML = '<i data-lucide="check-circle" class="text-green-600 w-6 h-6"></i>';
+            feedbackTitle.className = 'font-bold text-lg mb-1 text-green-800';
+        } else {
+            feedbackArea.classList.add('border-red-200', 'bg-red-50');
+            feedbackIcon.innerHTML = '<i data-lucide="alert-circle" class="text-red-600 w-6 h-6"></i>';
+            feedbackTitle.className = 'font-bold text-lg mb-1 text-red-800';
+        }
+        
+        feedbackTitle.innerText = title;
+        feedbackText.innerText = text;
+        
+        // Animación sutil de entrada
+        feedbackArea.classList.add('animate-slide-in');
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        loadQuestion();
+    }
+
+    function updateScore() {
+        currentScoreText.innerText = score;
+    }
+
+    function showResults() {
+        screenQuiz.classList.add('hidden');
+        screenQuiz.classList.remove('flex');
+        screenResult.classList.remove('hidden');
+
+        const finalScoreText = document.getElementById('final-score-text');
+        const resultMessage = document.getElementById('result-message');
+        const iconContainer = document.getElementById('result-icon-container');
+        
+        finalScoreText.innerText = `${score} / 100`;
+
+        let colorClass = '';
+        let iconHtml = '';
+
+        if (score === 100) {
+            colorClass = 'text-green-600';
+            iconContainer.className = 'w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 bg-green-100 text-green-600';
+            iconHtml = '<i data-lucide="award" class="w-12 h-12"></i>';
+            resultMessage.innerText = "¡Excelencia absoluta! Dominas a la perfección las conversiones y operaciones matemáticas del documento.";
+        } else if (score >= 60) {
+            colorClass = 'text-amber-500';
+            iconContainer.className = 'w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 bg-amber-100 text-amber-500';
+            iconHtml = '<i data-lucide="thumbs-up" class="w-12 h-12"></i>';
+            resultMessage.innerText = "¡Buen trabajo! Tienes una base sólida, pero repasar el documento te ayudará a alcanzar la perfección.";
+        } else {
+            colorClass = 'text-red-500';
+            iconContainer.className = 'w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 bg-red-100 text-red-500';
+            iconHtml = '<i data-lucide="book-open" class="w-12 h-12"></i>';
+            resultMessage.innerText = "Necesitas seguir practicando. Te recomiendo leer nuevamente la guía de fracciones y números mixtos.";
+        }
+
+        finalScoreText.className = `text-5xl font-black ${colorClass}`;
+        iconContainer.innerHTML = iconHtml;
+        lucide.createIcons();
+    }
+
+    function restartQuiz() {
+        screenResult.classList.add('hidden');
+        startQuiz();
+    }
+</script>
+
+</body>
+</html>
